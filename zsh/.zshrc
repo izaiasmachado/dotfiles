@@ -32,8 +32,12 @@ export NVM_DIR="$HOME/.nvm"
 [ -f /opt/homebrew/opt/fzf/shell/completion.zsh ] && source /opt/homebrew/opt/fzf/shell/completion.zsh
 
 # --- Docker ---
-export DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"
+# export DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"
+export DOCKER_HOST="unix://$HOME/.orbstack/run/docker.sock"
+
 export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE='/var/run/docker.sock'
 
 # --- Secrets (git-ignored, never committed) ---
 [ -f "$HOME/.dotfiles/.env.local" ] && source "$HOME/.dotfiles/.env.local"
+
+export PATH="$PATH":"$HOME/.pub-cache/bin"
