@@ -17,7 +17,7 @@ brew "tmux"                  # terminal multiplexer (detach/reattach SSH session
 
 # === Browsers ===
 cask "google-chrome"
-cask "arc"
+cask "thebrowsercompany-dia"
 
 # === Communication ===
 cask "discord"
