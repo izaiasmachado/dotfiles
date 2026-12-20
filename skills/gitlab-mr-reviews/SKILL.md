@@ -13,13 +13,14 @@ GitLab models MR feedback as **discussions**, each containing one or more **note
 
 Resolution state lives on the note: `resolved: true|false`, gated by `resolvable: true|false`. Only inline discussions are resolvable.
 
-All four scripts URL-encode the project reference (so `group/project` works the same as a numeric ID) and let `glab` handle auth.
+All scripts URL-encode the project reference (so `group/project` works the same as a numeric ID) and let `glab` handle auth.
 
 ## Scripts
 
 | Script | What it does |
 |---|---|
 | [scripts/post_inline_comment.sh](scripts/post_inline_comment.sh) | Resolves MR diff SHAs, creates a `draft_note` with full `position` metadata, publishes it. Supports `--old` for removed-line comments and `--no-publish` to keep as draft. |
+| [scripts/post_inline_comment_direct.sh](scripts/post_inline_comment_direct.sh) | Posts a **published** inline comment in one request via the `discussions` API (no draft), computing `position[line_code]` from the MR diff. **Use when the draft-publish flow is broken on the instance** (e.g. `bulk_publish` returns HTTP 500 on some self-hosted instances). Supports `--old`. |
 | [scripts/list_discussions.sh](scripts/list_discussions.sh) | Paginates all resolvable discussions on the MR and prints `<id> [resolved\|OPEN] @author file:line` + first body line. `--unresolved` filters to only open discussions. |
 | [scripts/resolve_discussion.sh](scripts/resolve_discussion.sh) | Marks a discussion as resolved via `PUT discussions/{id}?resolved=true`. |
 | [scripts/reply_to_discussion.sh](scripts/reply_to_discussion.sh) | Adds a note to an existing discussion (threaded reply). |
@@ -38,10 +39,18 @@ Example:
 scripts/post_inline_comment.sh \
   my-group/my-app 433 \
   'src/app/orders/[id]/page.tsx' 784 \
-  'Aqui a interface fala em TOTP, mas o ideal é padronizar para autenticação em duas etapas.'
+  'Consider extracting this into its own function.'
 ```
 
 For a comment on a removed line, add `--old`. To keep as draft instead of publishing immediately, add `--no-publish`.
+
+**If publishing fails** — the draft note is created but `draft_notes/bulk_publish` returns HTTP 500 (and the failed publish silently *discards* the draft; happens on some self-hosted instances) — use the direct variant, which posts straight to the `discussions` endpoint with a computed `line_code`:
+
+```bash
+scripts/post_inline_comment_direct.sh <project_ref> <mr_iid> <path> <line> <comment>
+```
+
+Same arguments (and `--old`) as `post_inline_comment.sh`; it just never touches drafts.
 
 ### 2. Triage open discussions
 
@@ -60,7 +69,7 @@ scripts/resolve_discussion.sh <project_ref> <mr_iid> <discussion_id>
 ### 4. Reply to a reviewer's note
 
 ```bash
-scripts/reply_to_discussion.sh <project_ref> <mr_iid> <discussion_id> 'Boa observação, ajustei.'
+scripts/reply_to_discussion.sh <project_ref> <mr_iid> <discussion_id> 'Good catch, fixed.'
 ```
 
 **Only reply when the user explicitly asks you to.** Don't auto-reply just because there's an open discussion.
@@ -105,6 +114,24 @@ glab api \
   "projects/<project_ref>/merge_requests/<iid>/draft_notes/bulk_publish" \
   -X POST
 
+# Post a PUBLISHED inline discussion directly (no draft) — needed when bulk_publish 500s.
+# The discussions endpoint REQUIRES position[line_code]; it returns 400 on a blank one.
+#   line_code = sha1_hex(<path>)_<old_pos>_<new_pos>
+# For an added (+) line, old_pos = the old-file line just past the removed block
+# (i.e. the old cursor at that point); for a brand-new file, old_pos = 0.
+# new_pos = the new-file line number. post_inline_comment_direct.sh computes this
+# for you by walking the diff — prefer the script over hand-computing.
+glab api "projects/<project_ref>/merge_requests/<iid>/discussions" -X POST \
+  --form body='Your comment' \
+  --form 'position[position_type]=text' \
+  --form 'position[base_sha]=BASE_SHA' \
+  --form 'position[start_sha]=START_SHA' \
+  --form 'position[head_sha]=HEAD_SHA' \
+  --form 'position[new_path]=path/to/file.tsx' \
+  --form 'position[old_path]=path/to/file.tsx' \
+  --form 'position[new_line]=784' \
+  --form 'position[line_code]=<sha1>_<old_pos>_<new_pos>'
+
 # List discussions:
 glab api "projects/<project_ref>/merge_requests/<iid>/discussions?per_page=100" --paginate
 
@@ -121,6 +148,8 @@ glab api "projects/<project_ref>/merge_requests/<iid>/discussions/<id>/notes" \
 | Symptom | Cause / Fix |
 |---|---|
 | Comment appears as a general MR note instead of inline | `position` was invalid or the line is no longer in the current diff. Re-fetch `diff_refs` and try again. |
+| Publish returns HTTP 500 / comment stuck as a draft (or the draft vanishes) | The instance's draft-publish path is broken: `draft_notes/bulk_publish` and per-note publish both 500, and a failed publish *discards* the draft. Use `post_inline_comment_direct.sh`, which posts via the `discussions` endpoint with a computed `line_code` and never creates a draft. |
+| `discussions` POST returns `400 ... line_code can't be blank / must be a valid line code` | The direct endpoint needs `position[line_code] = sha1_hex(path)_<old_pos>_<new_pos>`. Let `post_inline_comment_direct.sh` compute it; if hand-rolling, trace the diff hunk for the line's old/new cursor (added line → old cursor just past the removed block; new file → `0`). |
 | GitLab rejects the request | Stale SHAs — diff was force-pushed. Re-run `post_inline_comment.sh`; it always re-fetches the SHAs. |
 | `list_discussions.sh` shows nothing on an MR with comments | Those comments are general (non-inline) — they aren't resolvable, so the script skips them. Use raw `glab api .../discussions` to see everything. |
 | File path with `[`/`]` rejected | Quote the path as a shell string; the script passes it as-is to `glab`. |

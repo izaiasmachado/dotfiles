@@ -7,7 +7,7 @@
 #
 # Example:
 #   reply_to_discussion.sh my-group/my-app 433 abc123 \
-#     'Boa observação, vou ajustar.'
+#     'Good catch, will fix.'
 
 set -euo pipefail
 
