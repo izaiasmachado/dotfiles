@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dev handoff"
+  short_description: "Implement cards from any tracker, keep a handoff per run and an inbox of what waits on a person in .dev/."
+  default_prompt: "Use this skill as the developer of a project's cards: implement a card end to end, record a handoff for each run, and show or answer what waits on a person (decisions, evidence, PRs to review) from .dev/."

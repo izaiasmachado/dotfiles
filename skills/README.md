@@ -17,6 +17,8 @@ Skills authored in this repo for our specific workflow.
 | [iterm2-sync](iterm2-sync/SKILL.md) | Walks the agent through capturing iTerm2 UI tweaks (colors, fonts, keymaps, hotkeys, dock behavior) back into the committed plist via `skills/iterm2-sync/scripts/iterm2-sync.py`. Refuses to run while iTerm2 is alive and filters runtime noise (window positions, telemetry) so commits stay clean. |
 | [gitlab-mr-reviews](gitlab-mr-reviews/SKILL.md) | End-to-end toolkit for GitLab MR review discussions via `glab`: post line-anchored inline comments with diff `position` metadata, list/filter discussions (optionally `--unresolved`), resolve discussions, reply to threads. |
 | [github-pr-reviews](github-pr-reviews/SKILL.md) | End-to-end toolkit for GitHub PR review threads via `gh`: post line-anchored inline comments tied to the PR head commit, list/filter review threads (GraphQL, optionally `--unresolved`), resolve threads, reply to comments. |
+| [github-project-po](github-project-po/SKILL.md) | Product Owner for a GitHub Project (v2) via `gh`: keeps a local mirror in `<repo>/.po/` (cards, iterations, dated history, change log), reviews past iterations, runs the weekly prioritization, and creates or updates draft cards by field names through `scripts/po.py`. |
+| [dev-handoff](dev-handoff/SKILL.md) | Developer side of any tracker (works with the `github-project-po` mirror): implements a card (through a repo's implement-card workflow when it has one), keeps one handoff note per run and an inbox of what waits on a person (technical decisions, product questions, evidence, PRs to review) in `<repo>/.dev/`, answered through `scripts/dev.py`. |
 
 ### Vendor-supported skills
 
