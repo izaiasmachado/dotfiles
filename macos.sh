@@ -28,4 +28,23 @@ fi
 mkdir -p "$HOME/Screenshots"
 defaults write com.apple.screencapture location "$HOME/Screenshots"
 
+# Spotlight: keep ~/dev out of the index (same as System Settings → Spotlight → Search Privacy).
+# Agents and builds churn files there constantly. Needs sudo and Full Disk Access; skipped with a warning otherwise.
+spotlight_plist=/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist
+spotlight_excluded() {
+  sudo /usr/libexec/PlistBuddy -c "Print :Exclusions" "$spotlight_plist" 2>/dev/null | sed 's/^ *//' | grep -qxF "$HOME/dev"
+}
+# PlistBuddy exits 0 on failed writes and recreates unreadable files, so lint first and re-read after.
+if ! spotlight_excluded; then
+  if sudo plutil -lint -s "$spotlight_plist" 2>/dev/null; then
+    sudo /usr/libexec/PlistBuddy -c "Add :Exclusions array" "$spotlight_plist" >/dev/null 2>&1 || true
+    sudo /usr/libexec/PlistBuddy -c "Add :Exclusions: string $HOME/dev" "$spotlight_plist" >/dev/null 2>&1 || true
+  fi
+  if spotlight_excluded; then
+    sudo killall mds 2>/dev/null || true
+  else
+    echo "warning: could not exclude ~/dev from Spotlight — add it in System Settings → Spotlight → Search Privacy." >&2
+  fi
+fi
+
 killall Finder SystemUIServer 2>/dev/null || true

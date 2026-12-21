@@ -9,11 +9,11 @@ Usage:
 Examples:
   post_inline_comment.sh my-group/my-app 433 \
     'src/app/orders/[id]/page.tsx' 784 \
-    'Padronizar para autenticação em duas etapas.'
+    'Consider extracting this into its own function.'
 
   post_inline_comment.sh --old 123 591 \
     'MyApi.Application/Services/AuthService.cs' 119 \
-    'Este trecho tem race condition.'
+    'This block has a race condition.'
 EOF
 }
 

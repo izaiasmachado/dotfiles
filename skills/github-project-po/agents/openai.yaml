@@ -1,0 +1,4 @@
+interface:
+  display_name: "GitHub Project PO (gh)"
+  short_description: "Mirror a GitHub Project locally, review past iterations, prioritize weekly, and update cards via gh."
+  default_prompt: "Use this skill to act as Product Owner of a GitHub Project (v2): sync the board into .po/, read past iterations and the change log, run the weekly prioritization, and create or update draft cards by field and option names."

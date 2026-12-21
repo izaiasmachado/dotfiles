@@ -30,7 +30,9 @@ Do **not** add any AI signature to commits or pull requests:
 - `Co-Authored-By: Claude <noreply@anthropic.com>` — not allowed
 - `Co-Authored-By: Codex …` — not allowed
 - "Generated with Claude Code" / "Generated with Codex" footers — not allowed
-- Mentions of "AI", "Claude", "Codex", "Copilot" in commit messages or PR bodies — not allowed
+- Crediting "AI", "Claude", "Codex" or "Copilot" as author, co-author or generator in commit messages or PR bodies — not allowed
+
+Naming a tool as the subject of a change is fine (`feat(claude): …`, "update the Codex skill").
 
 Commits and PRs should read as if written by Izaias.
 
@@ -77,7 +79,7 @@ Allowed prefixes:
 
 Examples: `feature/add-glab-skill`, `fix/macos-permissions`, `docs/ssh-guides`, `chore/rename-tailscale-cask`, `refactor/skills-rsync`.
 
-> Note: some older branches in `git log` use `feat/` (the conventional-commits short form). Going forward, **always use `feature/`** for new branches — do not mirror the older `feat/` prefix.
+Use `feature/` for new branches, even where older branches in the repo use `feat/`.
 
 ## Language
 
@@ -109,3 +111,18 @@ Switch to **Portuguese** only when the project's existing history is already in 
       DB --> Queue[[publish order.created]]
   ```
   ````
+
+## Library docs (Context7)
+
+<!-- context7 -->
+Use Context7 MCP to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service — even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, porting code between libraries, platforms, or SQL dialects, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer — your training data may not reflect recent changes. Prefer this over web search for library docs.
+
+Do not use for: refactoring, debugging, or reviewing code that does not depend on a library or platform API, or general programming concepts.
+
+### Steps
+
+1. Always start with `resolve-library-id` using the library name and what to look up in the library's documentation, unless the user provides an exact library ID in `/org/project` format
+2. Pick the best match (ID format: `/org/project`) by: exact name match, description relevance, code snippet count, source reputation (High/Medium preferred), and benchmark score (higher is better). If results don't look right, try alternate names or queries (e.g., "next.js" not "nextjs", or rephrase the question). Use version-specific IDs when the user mentions a version
+3. `query-docs` with the selected library ID and what to look up in the library's documentation (not single words), scoped to a single concept. If the question spans multiple distinct concepts (e.g. routing and auth and caching), make a separate `query-docs` call per concept with the same library ID, unless the question is about how the concepts interact — combined queries dilute ranking and return shallow results for each topic
+4. Answer using the fetched docs
+<!-- context7 -->
