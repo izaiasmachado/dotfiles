@@ -47,3 +47,6 @@ __pycache__/
 .zed/
 .history/
 .copilot/
+
+# Superpowers skill docs (specs and plans stay local)
+docs/superpowers/
