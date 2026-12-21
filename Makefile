@@ -1,4 +1,4 @@
-.PHONY: all brew zsh link macos iterm2 skills agents claude
+.PHONY: all brew zsh link macos iterm2 skills agents claude cleanup
 
 # NOTE: always quote "$$HOME" and "$(PWD)". This repo is cloned under a
 # path with spaces on at least one machine
@@ -7,7 +7,7 @@
 # errors on the absolute prefix and silently creating fragment-named
 # directories ("-/", "Mac/", "Mini/", ...) at the repo root.
 
-all: brew zsh link macos iterm2 skills agents claude
+all: brew zsh link macos iterm2 skills agents claude cleanup
 
 brew:
 	@command -v brew >/dev/null || /bin/bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -49,3 +49,12 @@ agents:
 claude:
 	@mkdir -p "$$HOME/.claude"
 	ln -sfn "$(PWD)/claude/settings.json" "$$HOME/.claude/settings.json"
+
+CLEANUP_PLIST := $$HOME/Library/LaunchAgents/dev.dotfiles.daily-cleanup.plist
+
+cleanup:
+	@mkdir -p "$$HOME/Library/LaunchAgents" "$$HOME/Library/Logs/dotfiles"
+	@chmod +x cleanup/daily-cleanup.sh
+	sed -e "s|__SCRIPT__|$(PWD)/cleanup/daily-cleanup.sh|" -e "s|__LOG__|$$HOME/Library/Logs/dotfiles/daily-cleanup.log|" cleanup/daily-cleanup.plist > "$(CLEANUP_PLIST)"
+	@launchctl bootout "gui/$$(id -u)/dev.dotfiles.daily-cleanup" 2>/dev/null || true
+	launchctl bootstrap "gui/$$(id -u)" "$(CLEANUP_PLIST)"
